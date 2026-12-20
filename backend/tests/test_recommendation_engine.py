@@ -212,3 +212,21 @@ def test_suggest_itinerary_endpoint_with_seeded_catalog(client: TestClient) -> N
     assert data["respaldado_por_catalogo"] is True
     assert len(data["referencias"]) >= 2
     assert all(ref["es_dato_de_prueba"] is True for ref in data["referencias"])
+
+
+def test_recommendation_engine_supports_multiple_zones() -> None:
+    destinos, servicios = _make_fake_catalog()
+    engine = RecommendationEngine()
+    prefs = RecommendationInput(
+        dias=2,
+        presupuesto="moderado",
+        intereses=["naturaleza"],
+        zona="Abancay y Andahuaylas",
+    )
+
+    scored = engine._score_destinations(prefs, destinos, {}, {})
+    by_slug = {item.destino.slug: item for item in scored}
+    assert any("Abancay" in r for r in by_slug["ampay"].reasons)
+    assert any("Andahuaylas" in r for r in by_slug["pacucha"].reasons)
+    assert by_slug["pacucha"].score > 40.0
+    assert by_slug["ampay"].score > 40.0

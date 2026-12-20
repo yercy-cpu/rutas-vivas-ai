@@ -167,9 +167,23 @@ def test_ai_chat_rate_limit(client: TestClient) -> None:
     ai_rate_limiter.reset()
 
 
+def _register_fresh_user(client: TestClient, email: str) -> str:
+    resp = client.post(
+        "/api/v1/auth/register",
+        json={
+            "nombre_completo": "Viajero Prueba",
+            "email": email,
+            "password": "DemoUser2026!",
+            "rol": "visitante",
+        },
+    )
+    assert resp.status_code == 201
+    return str(resp.json()["access_token"])
+
+
 def test_ai_chat_multiturn_merges_previous_preferences(client: TestClient) -> None:
     ai_rate_limiter.reset()
-    token = _login(client, "visitante@rutasvivas.pe", "DemoUser2026!")
+    token = _register_fresh_user(client, "multiturn-client@rutasvivas.pe")
 
     turn1 = client.post(
         "/api/v1/ai/chat",
@@ -197,5 +211,35 @@ def test_ai_chat_multiturn_merges_previous_preferences(client: TestClient) -> No
     assert len(body2["itinerario_sugerido"]) == 5
     assert body2["preferencias_extraidas"]["dias"] == 5
     assert body2["preferencias_extraidas"]["presupuesto"] == "moderado"
+    assert "naturaleza" in body2["preferencias_extraidas"]["intereses"]
+    ai_rate_limiter.reset()
+
+
+def test_ai_chat_server_side_multiturn_memory_without_client_context(client: TestClient) -> None:
+    ai_rate_limiter.reset()
+    token = _register_fresh_user(client, "multiturn-server@rutasvivas.pe")
+
+    turn1 = client.post(
+        "/api/v1/ai/chat",
+        json={"mensaje": "estare en abancay y andahuaylas por 2 dias"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert turn1.status_code == 200
+    body1 = turn1.json()
+    assert body1["requiere_aclaracion"] is True
+    assert body1["preferencias_extraidas"]["dias"] == 2
+
+    # Turno 2 SIN preferencias_previas: el servidor debe recuperar la última aclaración en BD
+    turn2 = client.post(
+        "/api/v1/ai/chat",
+        json={"mensaje": "naturaleza, presupuesto bajo"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert turn2.status_code == 200
+    body2 = turn2.json()
+    assert body2["requiere_aclaracion"] is False
+    assert len(body2["itinerario_sugerido"]) == 2
+    assert body2["preferencias_extraidas"]["dias"] == 2
+    assert body2["preferencias_extraidas"]["presupuesto"] == "bajo"
     assert "naturaleza" in body2["preferencias_extraidas"]["intereses"]
     ai_rate_limiter.reset()

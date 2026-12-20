@@ -41,6 +41,15 @@ class ConversationRepository:
         self.db.flush()
         return conv
 
+    def get_latest_by_user(self, usuario_id: uuid.UUID) -> Conversacion | None:
+        stmt = (
+            select(Conversacion)
+            .where(Conversacion.usuario_id == usuario_id)
+            .order_by(Conversacion.creado_en.desc())
+            .limit(1)
+        )
+        return self.db.scalar(stmt)
+
     def count_all(self) -> int:
         return int(self.db.scalar(select(func.count()).select_from(Conversacion)) or 0)
 

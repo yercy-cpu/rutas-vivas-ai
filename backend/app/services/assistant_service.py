@@ -1,4 +1,5 @@
 import logging
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -50,9 +51,22 @@ class AssistantService:
             prefs = self.fallback_provider.extract_preferences(payload.mensaje)
             used_fallback = True
 
-        # Fusionar preferencias de un turno previo si se estaba pidiendo aclaración
-        if payload.preferencias_previas is not None:
-            prev = payload.preferencias_previas
+        # Fusionar preferencias de un turno previo (explícito o desde la última aclaración en BD)
+        prev = payload.preferencias_previas
+        if prev is None and (prefs.dias is None or len(prefs.intereses) == 0):
+            latest = self.conv_repo.get_latest_by_user(current_user.id)
+            if (
+                latest is not None
+                and latest.requiere_aclaracion
+                and latest.preferencias_extraidas
+                and (datetime.now(UTC) - latest.creado_en) <= timedelta(minutes=10)
+            ):
+                try:
+                    prev = ExtractedPreferences.model_validate(latest.preferencias_extraidas)
+                except Exception:
+                    prev = None
+
+        if prev is not None:
             merged_intereses = list(dict.fromkeys([*prev.intereses, *prefs.intereses]))
             prefs = ExtractedPreferences(
                 dias=prefs.dias if prefs.dias is not None else prev.dias,

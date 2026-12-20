@@ -1,3 +1,4 @@
+import re
 import unicodedata
 import uuid
 from dataclasses import dataclass
@@ -190,16 +191,21 @@ class RecommendationEngine:
             score = 10.0
             reasons: list[str] = []
 
-            # 1. Afinidad por zona (provincia o distrito)
+            # 1. Afinidad por zona (provincia o distrito; soporta múltiples zonas como "Abancay y Andahuaylas")
             dest_district = _normalize_text(dest.distrito)
             dest_province = _normalize_text(dest.provincia)
             if norm_zone:
-                if norm_zone in dest_district or norm_zone in dest_province:
+                zone_tokens = [
+                    token.strip()
+                    for token in re.split(r"\s*(?:,|/|\by\b)\s*", norm_zone)
+                    if token.strip()
+                ]
+                if any(
+                    token in dest_district or token in dest_province
+                    for token in zone_tokens
+                ):
                     score += 35.0
                     reasons.append(f"ubicado en la zona de {dest.provincia} ({dest.distrito})")
-                elif norm_zone == "abancay" and dest_province == "abancay":
-                    score += 35.0
-                    reasons.append(f"ubicado cerca de Abancay ({dest.distrito})")
                 else:
                     score -= 10.0
 
