@@ -31,3 +31,6 @@ backend/uploads/*
 *.log
 .DS_Store
 Thumbs.db
+
+# Generated demo videos (upload directly to YouTube/Devpost)
+demo-video/*.mp4
