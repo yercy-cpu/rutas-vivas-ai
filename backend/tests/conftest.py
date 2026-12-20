@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.database import engine, get_db
+from app.core.deps import get_llm_provider
+from app.integrations.fake_llm_provider import FakeLLMProvider
 from app.main import app
 
 
@@ -37,6 +39,7 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
         yield db_session
 
     app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_llm_provider] = lambda: FakeLLMProvider()
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

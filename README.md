@@ -57,7 +57,7 @@ Ver plantilla completa en [`.env.example`](.env.example):
 | `JWT_SECRET_KEY` | Secreto de firma JWT (cambiar en producción) | `change-this-...` |
 | `CORS_ORIGINS` | Orígenes permitidos separados por coma | `http://localhost:5173,http://127.0.0.1:5173` |
 | `GEMINI_API_KEY` | API key de Gemini (vacío = modo fallback) | *(vacío)* |
-| `GEMINI_MODEL` | Modelo Gemini a utilizar | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Modelo Gemini a utilizar | `gemini-3.5-flash-lite` |
 | `AI_RATE_LIMIT_PER_MINUTE` | Límite de consultas por minuto en `/ai/chat` | `15` |
 | `STORAGE_BACKEND` | Backend multimedia (`local` o interfaz S3) | `local` |
 | `VITE_API_BASE_URL` | URL base consumida por el frontend | `http://localhost:8000/api/v1` |
