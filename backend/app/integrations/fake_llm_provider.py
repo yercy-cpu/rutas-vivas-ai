@@ -64,7 +64,6 @@ class FakeLLMProvider(LLMProvider):
             if any(term in norm for term in terms)
         ]
 
-        zona: str | None = None
         zones = (
             ("Abancay", ("abancay", "tamburco", "pachachaca", "ampay")),
             ("Andahuaylas", ("andahuaylas", "pacucha", "sondor", "pampachiri")),
@@ -72,10 +71,8 @@ class FakeLLMProvider(LLMProvider):
             ("San Pedro de Cachora", ("cachora", "choquequirao", "capuliyoc")),
             ("Chalhuanca", ("chalhuanca", "aymaraes", "pincahuacho")),
         )
-        for label, keys in zones:
-            if any(k in norm for k in keys):
-                zona = label
-                break
+        matched_zones = [label for label, keys in zones if any(k in norm for k in keys)]
+        zona: str | None = matched_zones[0] if len(matched_zones) == 1 else None
 
         return ExtractedPreferences(
             dias=dias,

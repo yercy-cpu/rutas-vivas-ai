@@ -50,6 +50,18 @@ class AssistantService:
             prefs = self.fallback_provider.extract_preferences(payload.mensaje)
             used_fallback = True
 
+        # Fusionar preferencias de un turno previo si se estaba pidiendo aclaración
+        if payload.preferencias_previas is not None:
+            prev = payload.preferencias_previas
+            merged_intereses = list(dict.fromkeys([*prev.intereses, *prefs.intereses]))
+            prefs = ExtractedPreferences(
+                dias=prefs.dias if prefs.dias is not None else prev.dias,
+                tipo_grupo=prefs.tipo_grupo or prev.tipo_grupo,
+                presupuesto=prefs.presupuesto or prev.presupuesto,
+                intereses=merged_intereses,
+                zona=prefs.zona or prev.zona,
+            )
+
         # Paso 3: Verificar datos críticos sin inventar
         if prefs.dias is None or len(prefs.intereses) == 0:
             clarification = self._build_clarification_message(prefs)
@@ -144,6 +156,16 @@ class AssistantService:
 
     @staticmethod
     def _build_clarification_message(prefs: ExtractedPreferences) -> str:
+        known: list[str] = []
+        if prefs.dias is not None:
+            known.append(f"{prefs.dias} día(s)")
+        if prefs.intereses:
+            known.append(f"intereses en {', '.join(prefs.intereses)}")
+        if prefs.presupuesto:
+            known.append(f"presupuesto {prefs.presupuesto}")
+        if prefs.zona:
+            known.append(f"zona {prefs.zona}")
+
         missing: list[str] = []
         if prefs.dias is None:
             missing.append("cuántos días durará tu visita (por ejemplo: 2 días)")
@@ -152,7 +174,18 @@ class AssistantService:
                 "qué tipo de experiencias prefieres (naturaleza, cultura, arqueología, termales, aventura o gastronomía)"
             )
         joined = " y ".join(missing)
+        prefix = f"Ya tengo anotado: {', '.join(known)}. " if known else ""
+        optional_hints: list[str] = []
+        if not prefs.presupuesto:
+            optional_hints.append("un presupuesto aproximado (bajo, moderado o alto)")
+        if not prefs.zona:
+            optional_hints.append("una zona como Abancay o Andahuaylas")
+        suffix = (
+            f" Si quieres, también indícame {' o '.join(optional_hints)}."
+            if optional_hints
+            else ""
+        )
         return (
-            f"Para recomendarte una ruta real de Apurímac sin inventar opciones, indícame {joined}. "
-            "Si tienes un presupuesto aproximado (bajo, moderado o alto) o una zona como Abancay o Andahuaylas, también ayuda."
+            f"{prefix}Para recomendarte una ruta real de Apurímac sin inventar opciones, indícame {joined}."
+            f"{suffix}"
         )

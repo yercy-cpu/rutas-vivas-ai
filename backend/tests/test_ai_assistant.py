@@ -165,3 +165,37 @@ def test_ai_chat_rate_limit(client: TestClient) -> None:
     assert blocked.status_code == 429
     assert blocked.json()["error"]["code"] == "RATE_LIMIT_EXCEEDED"
     ai_rate_limiter.reset()
+
+
+def test_ai_chat_multiturn_merges_previous_preferences(client: TestClient) -> None:
+    ai_rate_limiter.reset()
+    token = _login(client, "visitante@rutasvivas.pe", "DemoUser2026!")
+
+    turn1 = client.post(
+        "/api/v1/ai/chat",
+        json={"mensaje": "llegare a apurimac por 5 dias, estare por abancay y andahuaylas"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert turn1.status_code == 200
+    body1 = turn1.json()
+    assert body1["requiere_aclaracion"] is True
+    assert body1["preferencias_extraidas"]["dias"] == 5
+    assert body1["preferencias_extraidas"]["zona"] is None
+    assert "5 día(s)" in body1["mensaje"]
+
+    turn2 = client.post(
+        "/api/v1/ai/chat",
+        json={
+            "mensaje": "naturaleza, presupuesto moderado",
+            "preferencias_previas": body1["preferencias_extraidas"],
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert turn2.status_code == 200
+    body2 = turn2.json()
+    assert body2["requiere_aclaracion"] is False
+    assert len(body2["itinerario_sugerido"]) == 5
+    assert body2["preferencias_extraidas"]["dias"] == 5
+    assert body2["preferencias_extraidas"]["presupuesto"] == "moderado"
+    assert "naturaleza" in body2["preferencias_extraidas"]["intereses"]
+    ai_rate_limiter.reset()

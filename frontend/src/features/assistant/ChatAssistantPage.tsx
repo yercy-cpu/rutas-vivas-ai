@@ -15,7 +15,7 @@ import {
 import { assistantApi } from '../../lib/api/assistant';
 import { ApiClientError } from '../../lib/api/client';
 import { itinerariesApi } from '../../lib/api/itineraries';
-import type { AIChatResponse } from '../../types/assistant';
+import type { AIChatResponse, ExtractedPreferences } from '../../types/assistant';
 import { useAuth } from '../auth/auth-context';
 
 interface ChatTurn {
@@ -40,9 +40,15 @@ export function ChatAssistantPage() {
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
 
   const chatMutation = useMutation({
-    mutationFn: (mensaje: string) => assistantApi.chat({ mensaje }),
-    onSuccess: (reply, mensaje) => {
-      setTurns((prev) => [...prev, { id: String(Date.now()), userPrompt: mensaje, reply }]);
+    mutationFn: (payload: {
+      mensaje: string;
+      preferencias_previas?: ExtractedPreferences | null;
+    }) => assistantApi.chat(payload),
+    onSuccess: (reply, variables) => {
+      setTurns((prev) => [
+        ...prev,
+        { id: String(Date.now()), userPrompt: variables.mensaje, reply },
+      ]);
       setInput('');
       setErrorMsg(null);
     },
@@ -117,7 +123,11 @@ export function ChatAssistantPage() {
       navigate('/login', { state: { from: '/asistente' } });
       return;
     }
-    chatMutation.mutate(trimmed);
+    const lastTurn = turns[turns.length - 1];
+    const preferencias_previas = lastTurn?.reply.requiere_aclaracion
+      ? (lastTurn.reply.preferencias_extraidas ?? null)
+      : null;
+    chatMutation.mutate({ mensaje: trimmed, preferencias_previas });
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -139,6 +149,19 @@ export function ChatAssistantPage() {
             Apurímac. Nunca inventa tarifas ni confirma reservas.
           </p>
         </div>
+        {turns.length > 0 ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setTurns([]);
+              setErrorMsg(null);
+              setSavedBanner(null);
+            }}
+          >
+            Nueva consulta
+          </Button>
+        ) : null}
       </div>
 
       {!user ? (
