@@ -1,7 +1,9 @@
 import math
 import uuid
 from datetime import UTC, datetime
+from io import BytesIO
 
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -182,6 +184,18 @@ class ServiceCatalogService:
             raise BusinessRuleError("El archivo de imagen está vacío.")
         if len(content) > self.MAX_IMAGE_BYTES:
             raise BusinessRuleError("La imagen supera el tamaño máximo permitido de 5 MB.")
+        try:
+            with Image.open(BytesIO(content)) as img:
+                img_format = (img.format or "").upper()
+                img.verify()
+        except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+            raise BusinessRuleError(
+                "El archivo no es una imagen válida (JPG, PNG o WebP)."
+            ) from exc
+        if img_format not in {"JPEG", "PNG", "WEBP"}:
+            raise BusinessRuleError(
+                "El archivo no es una imagen válida (JPG, PNG o WebP)."
+            )
         try:
             url = self.storage.save_bytes(content=content, filename=filename, subfolder="services")
         except ValueError as exc:

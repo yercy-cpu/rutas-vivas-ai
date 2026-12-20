@@ -18,6 +18,8 @@ COPY . .
 RUN npm run build
 
 FROM nginx:1.27-alpine AS prod
+ENV PORT=80
+COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/dist /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

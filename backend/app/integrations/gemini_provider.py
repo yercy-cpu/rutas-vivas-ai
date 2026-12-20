@@ -127,7 +127,7 @@ class GeminiProvider(LLMProvider):
             with httpx.Client(timeout=15.0) as client:
                 response = client.post(
                     url,
-                    params={"key": self.api_key},
+                    headers={"x-goog-api-key": self.api_key},
                     json=body,
                 )
                 response.raise_for_status()
@@ -135,6 +135,9 @@ class GeminiProvider(LLMProvider):
             candidates = data.get("candidates") or []
             parts = candidates[0]["content"]["parts"]
             return str(parts[0]["text"])
+        except httpx.HTTPStatusError as exc:
+            logger.warning("Gemini API respondió con HTTP %s", exc.response.status_code)
+            raise LLMProviderError("Fallo de comunicación con Gemini API.") from exc
         except Exception as exc:
-            logger.warning("Fallo al invocar Gemini API: %s", exc)
+            logger.warning("Fallo al invocar Gemini API (%s)", type(exc).__name__)
             raise LLMProviderError("Fallo de comunicación con Gemini API.") from exc

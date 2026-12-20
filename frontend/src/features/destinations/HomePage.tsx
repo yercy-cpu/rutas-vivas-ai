@@ -152,7 +152,7 @@ export function HomePage() {
 
         {destinationsQuery.isError ? (
           <Alert tone="error" title="No pudimos cargar los destinos">
-            Verifica que el backend esté activo en el puerto 8000 e intenta nuevamente.
+            No pudimos conectar con el servidor en este momento. Intenta nuevamente en unos segundos.
           </Alert>
         ) : null}
 

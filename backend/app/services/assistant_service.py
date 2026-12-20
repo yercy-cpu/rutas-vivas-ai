@@ -76,6 +76,8 @@ class AssistantService:
                 referencias=[],
                 advertencias=warnings,
                 generado_por_ia=True,
+                preferencias_extraidas=prefs,
+                modo_motor="fallback" if used_fallback else "gemini",
             )
 
         # Paso 4: Consulta autorizada exclusivamente desde repositorios PostgreSQL
@@ -136,6 +138,8 @@ class AssistantService:
             referencias=recommendation.referencias,
             advertencias=recommendation.advertencias,
             generado_por_ia=True,
+            preferencias_extraidas=prefs,
+            modo_motor="fallback" if used_fallback else "gemini",
         )
 
     @staticmethod

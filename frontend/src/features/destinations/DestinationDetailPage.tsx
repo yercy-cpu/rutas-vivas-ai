@@ -3,9 +3,11 @@ import {
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
+  ExternalLink,
   Flag,
   Heart,
   MapPin,
+  Navigation,
   Store,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -118,6 +120,10 @@ export function DestinationDetailPage() {
     minP !== null && maxP !== null
       ? `S/ ${Number(minP).toFixed(0)} - S/ ${Number(maxP).toFixed(0)}`
       : 'Por confirmar en sede';
+
+  const lat = dest.latitud !== null ? Number(dest.latitud) : null;
+  const lng = dest.longitud !== null ? Number(dest.longitud) : null;
+  const hasCoords = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
@@ -247,6 +253,37 @@ export function DestinationDetailPage() {
                   </li>
                 ))}
               </ul>
+            </div>
+          ) : null}
+
+          {hasCoords ? (
+            <div className="mt-6">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="inline-flex items-center gap-1.5 text-lg font-bold text-piedra-900">
+                    <Navigation className="h-4 w-4 text-ampay-700" aria-hidden="true" />
+                    Ubicación en Apurímac
+                  </h2>
+                  <p className="text-xs text-piedra-800/75">
+                    Coordenadas: {lat.toFixed(4)}, {lng.toFixed(4)}
+                  </p>
+                </div>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-ampay-700 px-3.5 py-2 text-xs font-semibold text-ampay-700 transition-colors hover:bg-ampay-50"
+                >
+                  Abrir en Google Maps
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
+              <iframe
+                src={`https://www.openstreetmap.org/export/embed.html?bbox=${(lng - 0.04).toFixed(5)},${(lat - 0.03).toFixed(5)},${(lng + 0.04).toFixed(5)},${(lat + 0.03).toFixed(5)}&layer=mapnik&marker=${lat.toFixed(5)},${lng.toFixed(5)}`}
+                title={`Mapa de ubicación de ${dest.nombre}`}
+                loading="lazy"
+                className="h-64 w-full rounded-2xl border border-piedra-200"
+              />
             </div>
           ) : null}
 

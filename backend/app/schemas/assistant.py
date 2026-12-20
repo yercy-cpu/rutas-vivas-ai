@@ -37,3 +37,5 @@ class AIChatResponse(BaseModel):
     referencias: list[CatalogReferenceOut] = Field(default_factory=list)
     advertencias: list[str] = Field(default_factory=list)
     generado_por_ia: Literal[True] = True
+    preferencias_extraidas: ExtractedPreferences | None = None
+    modo_motor: Literal["gemini", "fallback"] = "fallback"

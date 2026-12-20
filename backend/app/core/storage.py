@@ -41,6 +41,9 @@ class LocalStorageProvider(StorageProvider):
         if not file_url.startswith("/uploads/"):
             return
         rel = file_url.removeprefix("/uploads/")
-        target = self.base_path / rel
+        base_resolved = self.base_path.resolve()
+        target = (base_resolved / rel).resolve()
+        if target == base_resolved or not target.is_relative_to(base_resolved):
+            return
         if target.exists() and target.is_file():
             target.unlink()

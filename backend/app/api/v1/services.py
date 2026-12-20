@@ -115,5 +115,5 @@ async def upload_service_image(
     db: Session = Depends(get_db),
 ) -> ServiceImageUploadOut:
     """Guarda una imagen optimizada en /uploads/services y devuelve su URL relativa."""
-    content = await file.read()
+    content = await file.read(ServiceCatalogService.MAX_IMAGE_BYTES + 1)
     return ServiceCatalogService(db).upload_image(content, file.filename or "imagen.webp")

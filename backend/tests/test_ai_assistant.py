@@ -69,6 +69,10 @@ def test_ai_chat_abancay_demo_scenario_grounded_in_catalog(client: TestClient) -
     assert all(ref["fuente"] for ref in body["referencias"])
     assert all(ref["es_dato_de_prueba"] is True for ref in body["referencias"])
     assert any("no confirma reservas" in adv.lower() for adv in body["advertencias"])
+    assert body["modo_motor"] == "fallback"
+    assert body["preferencias_extraidas"]["dias"] == 2
+    assert body["preferencias_extraidas"]["presupuesto"] == "moderado"
+    assert "naturaleza" in body["preferencias_extraidas"]["intereses"]
 
     metrics = client.get("/api/v1/metrics").json()
     assert metrics["total_consultas_ia"] >= 1
@@ -107,6 +111,7 @@ def test_ai_chat_fallback_when_llm_fails_and_no_pii_sent(client: TestClient) -> 
         assert resp.status_code == 200
         body = resp.json()
         assert body["requiere_aclaracion"] is False
+        assert body["modo_motor"] == "fallback"
         assert len(body["itinerario_sugerido"]) == 2
         assert len(observed_prompts) == 1
         assert "visitante@rutasvivas.pe" not in observed_prompts[0]

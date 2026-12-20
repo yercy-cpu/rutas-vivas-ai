@@ -76,11 +76,23 @@ export function ChatAssistantPage() {
         })),
       );
 
+      const prefs = reply.preferencias_extraidas;
+      const presupuesto = prefs?.presupuesto ?? 'moderado';
+      const intereses =
+        prefs?.intereses && prefs.intereses.length > 0
+          ? prefs.intereses
+          : ['naturaleza', 'cultura'];
+      const zonaPreferida = prefs?.zona ?? null;
+      const titulo = zonaPreferida
+        ? `Ruta RUTAS AI en ${zonaPreferida} (${reply.itinerario_sugerido.length} días)`
+        : `Itinerario RUTAS AI (${reply.itinerario_sugerido.length} días)`;
+
       return itinerariesApi.create({
-        titulo: `Itinerario RUTAS AI (${reply.itinerario_sugerido.length} días)`,
+        titulo,
         dias: reply.itinerario_sugerido.length,
-        presupuesto: 'moderado',
-        intereses: ['naturaleza', 'cultura'],
+        presupuesto,
+        intereses,
+        zona_preferida: zonaPreferida,
         generado_por_ia: true,
         advertencias: reply.advertencias,
         detalles,
@@ -175,7 +187,18 @@ export function ChatAssistantPage() {
       ) : null}
 
       <div className="space-y-6">
-        {turns.map((turn) => (
+        {turns.map((turn) => {
+          const estimatedTotal = turn.reply.itinerario_sugerido
+            .flatMap((day) => day.actividades)
+            .reduce((acc, act) => {
+              const cost =
+                act.costo_referencial_estimado !== null
+                  ? Number(act.costo_referencial_estimado)
+                  : NaN;
+              return Number.isFinite(cost) ? acc + cost : acc;
+            }, 0);
+
+          return (
           <div key={turn.id} className="space-y-4">
             <div className="ml-auto max-w-2xl rounded-2xl bg-ampay-700 px-4 py-3 text-sm text-white shadow-sm">
               {turn.userPrompt}
@@ -183,22 +206,34 @@ export function ChatAssistantPage() {
 
             <Card className="p-5 sm:p-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Sparkles className="h-4 w-4 text-terracota-600" aria-hidden="true" />
                   <span className="text-sm font-bold text-piedra-900">RUTAS AI</span>
                   <GeneratedByAIBadge />
+                  {turn.reply.modo_motor === 'gemini' ? (
+                    <Badge variant="ampay">Gemini Live</Badge>
+                  ) : (
+                    <Badge variant="neutral">Modo Fallback Determinista</Badge>
+                  )}
                 </div>
 
                 {turn.reply.itinerario_sugerido.length > 0 ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => saveItineraryMutation.mutate(turn.reply)}
-                    isLoading={saveItineraryMutation.isPending}
-                  >
-                    <BookmarkCheck className="h-4 w-4" aria-hidden="true" />
-                    Guardar este itinerario
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {estimatedTotal > 0 ? (
+                      <span className="rounded-full bg-piedra-100 px-3 py-1 text-xs font-semibold text-piedra-900">
+                        Presupuesto ref. estimado: S/ {estimatedTotal.toFixed(0)}
+                      </span>
+                    ) : null}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => saveItineraryMutation.mutate(turn.reply)}
+                      isLoading={saveItineraryMutation.isPending}
+                    >
+                      <BookmarkCheck className="h-4 w-4" aria-hidden="true" />
+                      Guardar este itinerario
+                    </Button>
+                  </div>
                 ) : null}
               </div>
 
@@ -300,7 +335,8 @@ export function ChatAssistantPage() {
               ) : null}
             </Card>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <form
