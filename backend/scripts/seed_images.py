@@ -27,6 +27,8 @@ def generate_seed_image(
     """Genera una imagen WebP optimizada (800x500) con estética andina para el seed local."""
     output_dir.mkdir(parents=True, exist_ok=True)
     file_path = output_dir / f"{slug}.webp"
+    if file_path.exists() and file_path.stat().st_size > 0:
+        return f"/uploads/seed/{slug}.webp"
 
     c_top, c_mid, c_accent = PALETTES.get(category, PALETTES["naturaleza"])
     width, height = 800, 500
