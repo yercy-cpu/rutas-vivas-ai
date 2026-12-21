@@ -38,8 +38,3 @@ Por requisito **R4** del curso AIS86, esta decisión debe justificarse con **al 
 - Implementación: [gemini_provider.py](../../backend/app/integrations/gemini_provider.py), [fake_llm_provider.py](../../backend/app/integrations/fake_llm_provider.py), [recommendation_engine.py](../../backend/app/services/recommendation_engine.py) y [assistant_service.py](../../backend/app/services/assistant_service.py).
 - Tests actuales (con provider simulado/fallback): [test_ai_assistant.py](../../backend/tests/test_ai_assistant.py) y [test_recommendation_engine.py](../../backend/tests/test_recommendation_engine.py) — pasan en `pytest`.
 - **Pendiente obligatorio para R4 (completar con mediciones reales antes de pasar a `aceptada`):**
-
-| Alternativa evaluada | Casos probados | Aciertos en extracción/ruta | Latencia promedio (ms) | Costo estimado (USD / 1000 consultas) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Sin IA (`FakeLLMProvider` + `RecommendationEngine`)** | *<mín. 20>* | *<medir>* | *<medir>* | $0.00 |
-| **Con IA (`gemini-2.5-flash` + `RecommendationEngine`)** | *<mín. 20>* | *<medir>* | *<medir>* | *<medir según tokens>* |
