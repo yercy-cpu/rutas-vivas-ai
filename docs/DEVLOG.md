@@ -32,13 +32,13 @@
 
 ## B. Bitácora
 
-### 2026-11-29 · `<tu nombre>` — Fase 0: Planificación y arquitectura
+### 2026-11-29 ·  — Fase 0: Planificación y arquitectura
 - **Intentamos:** Definir la arquitectura N-capas, el diagrama ER (9 tablas), los contratos JSON de `/api/v1` y la estructura de carpetas antes de escribir código.
 - **Salió mal:** Al principio había riesgo de acoplar directamente la IA a la base de datos o mezclar lógica de negocio en routers FastAPI.
 - **Decidimos:** Separar estrictamente `api/v1/` → `schemas/` → `services/` → `repositories/` → `models/`, más `integrations/` para aislar `LLMProvider`. → [ADR-0001](adr/ADR-0001-estilo-arquitectonico.md) y [ADR-0002](adr/ADR-0002-datos.md)
 - **Evidencia:** Plan de arquitectura en [docs/architecture.md](architecture.md) y contratos en [docs/api.md](api.md).
 
-### 2026-11-30 · `<tu nombre>` — Fase 1: Docker, PostgreSQL, Alembic y Seed
+### 2026-11-30 · — Fase 1: Docker, PostgreSQL, Alembic y Seed
 - **Intentamos:** Levantar `db` y `backend` con `docker compose up -d --build`, generar la migración inicial (`206fd41eaff1`) y ejecutar `seed.py` dos veces.
 - **Salió mal:**
   1. El build de Docker falló en `COPY tests ./tests` porque `backend/tests/` aún no existía.
@@ -47,19 +47,19 @@
 - **Decidimos:** Crear `backend/tests/__init__.py`, usar `Annotated[list[str], NoDecode]` en `config.py`, definir el índice GIN con `text("to_tsvector('spanish', ...)")` y montar `pyproject.toml` en el contenedor. → [ADR-0002](adr/ADR-0002-datos.md) y [ADR-0003](adr/ADR-0003-arquitectura-e-infraestructura.md)
 - **Evidencia:** Migración `206fd41eaff1_initial_schema.py` aplicada; `seed.py` idempotente en 2 corridas (`usuarios=5, prestadores=3, destinos=16, servicios=12`); `/uploads/seed/santuario-nacional-ampay.webp` responde `200 OK` (`9440` bytes).
 
-### 2026-11-30 · `<tu nombre>` — Fases 2 a 4: Auth JWT, Catálogo, Itinerarios y Favoritos
+### 2026-11-30 ·  — Fases 2 a 4: Auth JWT, Catálogo, Itinerarios y Favoritos
 - **Intentamos:** Implementar autenticación Argon2id + JWT, catálogo de destinos/servicios con filtros y paginación, opiniones/reportes, itinerarios y favoritos.
 - **Salió mal:** Al ejecutar `test_get_destination_detail_and_report` buscando `?q=Ampay`, apareció primero *Parque Ecológico Mirador Taraccasa* porque también mencionaba al nevado y se ordenaba solo alfabéticamente.
 - **Decidimos:** Priorizar coincidencias en el título (`Destino.nombre.ilike(...)`) antes del orden alfabético en `DestinationRepository.list_destinations`. Además se reforzó el ocultamiento de contacto sin consentimiento (`consentimiento_contacto_publico`) y bloqueo de registro público como `admin` (`422`). → [ADR-0001](adr/ADR-0001-estilo-arquitectonico.md)
 - **Evidencia:** `pytest -v` pasando **15/15** pruebas en verde y `ruff check app scripts tests` sin errores.
 
-### 2026-11-30 · `<tu nombre>` — Fases 5 y 6: Motor determinista e Integración IA
+### 2026-11-30 ·  — Fases 5 y 6: Motor determinista e Integración IA
 - **Intentamos:** Crear `RecommendationEngine` (100% determinista) e integrar `GeminiProvider` + `FakeLLMProvider` en `POST /api/v1/ai/chat` con rate limit por usuario.
 - **Salió mal:** No había `GEMINI_API_KEY` configurada en `.env`, por lo que no se pudo ejecutar una prueba real contra los servidores de Google en esta etapa. Además `ruff` marcó orden de importaciones en `router.py` y `test_recommendation_engine.py`.
 - **Decidimos:** Mantener `FakeLLMProvider` como fallback automático y verificar `GeminiProvider` con *spy/mock* asegurando cero envío de PII y manejo de errores (`LLMProviderError` → fallback). Queda pendiente la medición real de ≥ 20 casos contra Gemini para completar R4. → [ADR-0004](adr/ADR-0004-componente-de-ia.md)
 - **Evidencia:** `pytest -v` pasando **24/24** pruebas en verde (`2.15s`) y `ruff check` en `All checks passed!`.
 
-### 2026-11-30 · `<tu nombre>` — Fases 7 y 8: Frontend React, Linting y Verificación E2E
+### 2026-11-30 · — Fases 7 y 8: Frontend React, Linting y Verificación E2E
 - **Intentamos:** Construir el frontend completo en React + TypeScript + Tailwind, compilarlo, correr Vitest/ESLint y probar el flujo E2E en navegador (desktop y móvil).
 - **Salió mal:**
   1. **Error generado por IA:** `package.json` se generó con `"globals": "^25.14.0"`, una versión inexistente en npm que falló con `ETARGET`.
@@ -68,7 +68,7 @@
 - **Decidimos:** Corregir `"globals": "^15.14.0"`, separar `auth-context.ts` de `AuthContext.tsx`, añadir `relative z-10` en `HomePage.tsx` y reiniciar el contenedor para verificar la nueva captura.
 - **Evidencia:** `eslint .` (**0 errores, 0 advertencias**), `vitest --run` (**3/3 verde**), `npm run build` OK, 0 errores en consola y capturas en [`screenshots/`](../screenshots/) (`home-desktop.png`, `chat-rutas-ai.png`, `destination-detail.png`, `saved-itinerary.png`, `home-mobile.png`, `explorer-mobile.png`).
 
-### 2026-12-07 y 2026-12-20 · `<tu nombre>` — Publicación en GitHub, ADRs y Presentaciones
+### 2026-12-07 y 2026-12-20 · — Publicación en GitHub, ADRs y Presentaciones
 - **Intentamos:** Inicializar Git, subir el proyecto a GitHub, redactar los 4 ADR del curso AIS86 y preparar presentaciones explicativas.
 - **Salió mal:** `git add .` inicialmente incluyó el archivo temporal `frontend/tsconfig.tsbuildinfo`; además se detectó que `backend/Dockerfile` y `frontend/Dockerfile` requieren ajustes menores (`$PORT`, normalización `postgresql+psycopg://` y `try_files` en Nginx) antes de desplegar en nube/AWS.
 - **Decidimos:** Agregar `*.tsbuildinfo` a `.gitignore`, desindexarlo antes del commit inicial (`b706fcd`), documentar los 4 ADR honestos (marcando `ADR-0003` y `ADR-0004` como `propuesta` mientras falten AWS y los 20 casos reales) y crear las presentaciones en `docs/`.
